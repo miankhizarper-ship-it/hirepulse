@@ -1,0 +1,149 @@
+# HirePulse deploy workflow (Phase 7A-2 STEP 4).
+#
+# IMPORTANT: this workflow has NOT been executed (this sandbox has no GitHub
+# Actions and no Cloudflare account). Validate with actionlint locally
+# (done: see docs/DEPLOYMENT.md) and expect the first real run to need small
+# adjustments.
+#
+# Design:
+#   - Manual dispatch with an environment choice, plus optional tag triggers
+#     (v* tags deploy production).
+#   - GitHub Environments gate the deploy jobs. CREATE BOTH in the repo
+#     Settings → Environments and add REQUIRED REVIEWERS to "production"
+#     (no one can deploy production without a human approval).
+#   - The reusable CI workflow (.github/workflows/ci.yml, workflow_call) must
+#     pass BEFORE any deploy job starts (needs: checks).
+#   - Deploys run the SAME gated scripts used locally
+#     (scripts/deploy/deploy-api.sh / deploy-web.sh): type-check, lint, test
+#     suites, per-env production build, check:prod-safety, then wrangler
+#     deploy. Production additionally requires --yes-production (clean-tree
+#     check is a no-op on Actions runners - the tree is always fresh there).
+#   - The smoke test runs afterwards; its output is uploaded as an artifact.
+#   - Secrets are only referenced as ${{ secrets.* }} - never echoed.
+#     CLOUDFLARE_API_TOKEN: "Edit Cloudflare Workers" template token + the
+#     "Cloudflare Pages Edit" permission (Pages deploys need it; verify the
+#     current Cloudflare docs when creating the token).
+#
+# Required configuration before first use:
+#   Repo secrets:  CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   Repo secrets (per environment, used by the deploy scripts):
+#     (none - the deploy scripts only need Cloudflare credentials; Worker
+#     secrets are set separately with `wrangler secret put --env <name>`)
+#   Repo variables (Settings → Variables and secrets → Variables, plain):
+#     STAGING_API_URL   e.g. https://hirepulse-api-staging.<subdomain>.workers.dev
+#     STAGING_WEB_URL   e.g. https://<project>.pages.dev (staging branch URL)
+#     PRODUCTION_API_URL, PRODUCTION_WEB_URL
+#   Environments: "staging" (no rules) and "production" (required reviewers).
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+  push:
+    tags:
+      - "v*" # tag push -> production deploy (environment choice below)
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'production' || inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    name: CI checks (typecheck, lint, tests, builds, prod-safety)
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy ${{ github.event_name == 'push' && 'production' || inputs.environment }} (API + web)
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'push' && 'production' || inputs.environment }}
+    env:
+      DEPLOY_ENV: ${{ github.event_name == 'push' && 'production' || inputs.environment }}
+    services:
+      # The gated deploy scripts run the full API test suite; MongoDB suites
+      # need the same service container CI uses.
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Resolve target URLs
+        run: |
+          API_URL="${{ github.event_name == 'push' && vars.PRODUCTION_API_URL || vars.STAGING_API_URL }}"
+          WEB_URL="${{ github.event_name == 'push' && vars.PRODUCTION_WEB_URL || vars.STAGING_WEB_URL }}"
+          if [ -z "$API_URL" ] || [ -z "$WEB_URL" ]; then
+            echo "::error::Repository variables for $DEPLOY_ENV URLs are not set (STAGING_API_URL / STAGING_WEB_URL / PRODUCTION_API_URL / PRODUCTION_WEB_URL)"
+            exit 1
+          fi
+          echo "TARGET_API_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "TARGET_WEB_URL=$WEB_URL" >> "$GITHUB_ENV"
+
+      # The gated scripts run type-check, lint, test suites, the per-env
+      # production build, check:prod-safety and THEN wrangler deploy.
+      # Production wrappers additionally require --yes-production.
+      - name: Deploy API worker (gated)
+        run: |
+          if [ "$DEPLOY_ENV" = "production" ]; then
+            npm run deploy:api:production -- --yes-production
+          else
+            npm run deploy:api:staging
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Deploy web (Cloudflare Pages, gated)
+        run: |
+          if [ "$DEPLOY_ENV" = "production" ]; then
+            npm run deploy:web:production -- --yes-production
+          else
+            npm run deploy:web:staging
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Wait for Pages deployment to be live
+        run: sleep 30
+
+      - name: Post-deploy smoke test
+        run: |
+          set -o pipefail
+          EXPECTED_CSP=report
+          npm run smoke -- --api "$TARGET_API_URL" --web "$TARGET_WEB_URL" --expect-csp "$EXPECTED_CSP" 2>&1 | tee smoke-output.txt
+        # The smoke script itself exits non-zero on FAIL (shell -e fails the step).
+
+      - name: Upload smoke test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-${{ github.event_name == 'push' && 'production' || inputs.environment }}
+          path: smoke-output.txt
+          retention-days: 14

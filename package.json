@@ -1,0 +1,37 @@
+{
+  "name": "hirepulse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "HirePulse - niche job board, applicant tracker and employer hub (Phase 1: Foundation)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web",
+    "typecheck": "npm run typecheck -w packages/shared && npm run typecheck -w apps/api && npm run typecheck -w apps/web && tsc --noEmit -p tsconfig.scripts.json",
+    "lint": "npm run lint -w apps/api && npm run lint -w apps/web",
+    "test": "npm run test -w apps/api",
+    "test:web": "npm run test -w apps/web",
+    "e2e": "npm run e2e -w apps/web",
+    "check:prod-safety": "tsx scripts/check-prod-safety.ts",
+    "docs:api": "tsx scripts/gen-api-docs.ts",
+    "check:docs": "tsx scripts/gen-api-docs.ts --check",
+    "mongo:init-indexes": "npm run init-indexes -w apps/api",
+    "db:init": "tsx apps/api/scripts/db-init.ts",
+    "smoke": "tsx scripts/smoke.ts",
+    "build:web:staging": "npm run build:staging -w apps/web",
+    "build:web:production": "npm run build:production -w apps/web",
+    "deploy:api:staging": "bash scripts/deploy/deploy-api.sh staging",
+    "deploy:api:production": "bash scripts/deploy/deploy-api.sh production",
+    "deploy:web:staging": "bash scripts/deploy/deploy-web.sh staging",
+    "deploy:web:production": "bash scripts/deploy/deploy-web.sh production",
+    "secrets:print": "tsx scripts/print-secret-commands.ts",
+    "scan:secrets": "tsx scripts/scan-history-secrets.ts"
+  }
+}

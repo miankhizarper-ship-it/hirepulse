@@ -1,0 +1,156 @@
+/* Self-hosted Inter (variable, latin subset). font-display: optional means
+   the browser uses the fallback for the first paint if the font is not ready
+   and never swaps later - removing the web-font layout shift measured by
+   Lighthouse (Phase 6B STEP 4). */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: optional;
+  src: url("/fonts/inter-latin.woff2") format("woff2");
+}
+
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * HirePulse design tokens (Indigo + Mint, Linear/Wellfound-style).
+ * Light theme is default; .dark on <html> switches every token.
+ *
+ * WCAG AA (Phase 6B STEP 2b): every token pair used for text meets 4.5:1 and
+ * every token pair used for UI boundaries meets 3:1 in BOTH themes (verified
+ * by apps/web/scripts/contrast.mjs, run via `npm run test:contrast`).
+ * Notes:
+ *  - light accent/warning/danger and stage/mode colors use their 600/700
+ *    shades (500-shades failed 4.5:1 as badge text);
+ *  - --on-* tokens are the label colors for filled buttons: dark-theme fills
+ *    are light, so dark-theme button labels are near-black;
+ *  - --input-border is a darker border reserved for form fields and outline
+ *    buttons (the decorative card --border intentionally stays subtle;
+ *    see docs/ACCESSIBILITY.md for the documented exemption).
+ */
+:root {
+  --background: #fafaf9;
+  --surface: #ffffff;
+  --border: #e7e5e4;
+  --foreground: #0f172a;
+  --muted: #64748b;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --accent: #047857;
+  --warning: #92400e;
+  --danger: #be123c;
+  --on-primary: #ffffff;
+  --on-danger: #ffffff;
+  --on-accent: #ffffff;
+  --input-border: #7c8699;
+
+  /* Application stage colors (Phase 2+ pipeline badges) */
+  --stage-submitted: #475569;
+  --stage-shortlisted: #4f46e5;
+  --stage-interview: #92400e;
+  --stage-hired: #047857;
+  --stage-rejected: #be123c;
+
+  /* Work-mode tag colors (Phase 2+ job cards) */
+  --mode-remote: #047857;
+  --mode-hybrid: #0369a1;
+  --mode-onsite: #475569;
+}
+
+.dark {
+  --background: #0b0d12;
+  --surface: #12151c;
+  --border: #222733;
+  --foreground: #e6e8ee;
+  --muted: #8a93a6;
+  --primary: #767cf3;
+  --primary-hover: #818cf8;
+  --accent: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+  --on-primary: #0b0d12;
+  --on-danger: #0b0d12;
+  --on-accent: #0b0d12;
+  --input-border: #6b7280;
+
+  --stage-submitted: #94a3b8;
+  --stage-shortlisted: #818cf8;
+  --stage-interview: #fbbf24;
+  --stage-hired: #34d399;
+  --stage-rejected: #fb7185;
+
+  --mode-remote: #34d399;
+  --mode-hybrid: #38bdf8;
+  --mode-onsite: #94a3b8;
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-on-primary: var(--on-primary);
+  --color-on-danger: var(--on-danger);
+  --color-on-accent: var(--on-accent);
+  --color-input-border: var(--input-border);
+
+  --color-stage-submitted: var(--stage-submitted);
+  --color-stage-shortlisted: var(--stage-shortlisted);
+  --color-stage-interview: var(--stage-interview);
+  --color-stage-hired: var(--stage-hired);
+  --color-stage-rejected: var(--stage-rejected);
+
+  --color-mode-remote: var(--mode-remote);
+  --color-mode-hybrid: var(--mode-hybrid);
+  --color-mode-onsite: var(--mode-onsite);
+
+  --radius-card: 12px;
+  --radius-input: 8px;
+
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.04), 0 1px 3px 0 rgb(0 0 0 / 0.06);
+  --shadow-pop: 0 4px 12px 0 rgb(0 0 0 / 0.08), 0 2px 4px 0 rgb(0 0 0 / 0.05);
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-background text-foreground font-sans antialiased;
+}
+
+/* Visible, consistent focus states everywhere. */
+:focus-visible {
+  @apply outline-2 outline-offset-2 outline-primary;
+}
+
+/* Programmatic route-change focus targets (main heading) announce to screen
+   readers without painting an outline. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Respect the OS reduced-motion preference: kill animations/transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

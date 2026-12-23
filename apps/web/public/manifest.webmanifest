@@ -1,0 +1,12 @@
+{
+  "name": "HirePulse",
+  "short_name": "HirePulse",
+  "description": "Niche job board, applicant tracker and employer hub.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" }
+  ]
+}

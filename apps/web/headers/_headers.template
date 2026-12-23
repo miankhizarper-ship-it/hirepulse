@@ -1,0 +1,27 @@
+# Cloudflare Pages security headers - TEMPLATE (Phase 7A-1 STEP 2).
+#
+# This file is NOT shipped: apps/web/scripts/generate-headers.ts fills this
+# template at build time and writes apps/web/dist/_headers (see that script
+# for the token list: API origin, Clerk Frontend API origin, CSP header name).
+#
+# CSP ships as Report-Only by default (CSP_MODE unset or "report"); flip to
+# enforcing per docs/CSP-ENFORCEMENT.md only after validating with live
+# Clerk sign-in + Cloudinary uploads in a real browser console.
+#
+# Clerk domains follow clerk.com/docs CSP guidance (checked 2026-12):
+#   script-src  = Frontend API origin + challenges.cloudflare.com + *.protect.clerk.com
+#   connect-src = Frontend API origin + *.protect.clerk.com:* (trailing :* REQUIRED - fraud hosts use non-443 ports)
+#   img-src     = https://img.clerk.com
+#   frame-src   = challenges.cloudflare.com + *.protect.clerk.com
+#   style-src   = 'unsafe-inline' (Clerk runtime CSS-in-JS)
+#   worker-src  = 'self' blob:
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()
+  {{CSP_HEADER_LINE}}

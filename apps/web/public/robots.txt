@@ -1,0 +1,10 @@
+# HirePulse crawler rules. Public job content may be indexed; the
+# authenticated app areas (dashboards, profiles, pipelines, admin) must not.
+User-agent: *
+Disallow: /admin
+Disallow: /employer
+Disallow: /candidate
+Disallow: /onboarding
+Allow: /
+Allow: /jobs
+Allow: /companies

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HirePulse - Niche job board, applicant tracker & employer hub</title>
+    <meta name="description" content="HirePulse: clean job listings, fast apply, a clear hiring pipeline." />
+    <meta name="theme-color" content="#4f46e5" />
+    <meta property="og:site_name" content="HirePulse" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="HirePulse - Niche job board, applicant tracker & employer hub" />
+    <meta property="og:description" content="Clean job listings, fast apply, a clear hiring pipeline." />
+    <meta name="twitter:card" content="summary" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Self-hosted Inter (latin, variable 400-800), font-display: optional
+         => no FOIT/FOUT layout shift. Preloaded for fast first paint. -->
+    <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Set the theme class before first paint to avoid a flash of the wrong theme.
+      (function () {
+        try {
+          var stored = localStorage.getItem("hirepulse-theme");
+          var dark = stored ? stored === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {
+          /* first paint with default light theme */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "name": "@hirepulse/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HirePulse API - Hono on Cloudflare Workers",
+  "main": "src/index.ts",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "build": "wrangler deploy --dry-run --outdir dist",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
+    "lint": "eslint src scripts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "init-indexes": "tsx scripts/init-indexes.ts",
+    "seed:jobs": "tsx scripts/seed-jobs.ts",
+    "stress": "tsx scripts/stress.ts",
+    "conn-status": "tsx scripts/conn-status.ts",
+    "migrate:phase5": "tsx scripts/migrate-phase5.ts",
+    "make-admin": "tsx scripts/make-admin.ts",
+    "seed:scale": "tsx scripts/seed-scale.ts",
+    "measure": "tsx scripts/measure-queries.ts"
+  },
+  "dependencies": {
+    "@clerk/backend": "^3.38.0",
+    "@hirepulse/shared": "*",
+    "@hono/zod-validator": "^0.9.1",
+    "hono": "^5.0.1",
+    "mongodb": "^7.10.0",
+    "svix": "^2.11.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261209.1",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.10.1",
+    "eslint": "^10.16.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  }
+}

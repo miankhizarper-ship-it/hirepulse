@@ -1,0 +1,29 @@
+# Copy to .dev.vars for `wrangler dev`. NEVER commit .dev.vars.
+# These mirror the Worker secrets used in production (wrangler secret put ...).
+
+# MongoDB Atlas connection string. For the local spike you can point this at a
+# local mongod: mongodb://localhost:27017
+MONGODB_URI="mongodb://localhost:27017"
+
+# Optional: database name (defaults to "hirepulse")
+# MONGO_DB_NAME="hirepulse"
+
+# Clerk Backend API key (sk_test_... / sk_live_...)
+CLERK_SECRET_KEY="sk_test_replace_me"
+
+# Comma-separated allowlist of origins allowed in the token's azp claim.
+# Must include your web app origin(s).
+CLERK_AUTHORIZED_PARTIES="http://localhost:5173,http://localhost:8787"
+
+# CORS origin of the web app (exact match, no trailing slash)
+WEB_ORIGIN="http://localhost:5173"
+
+# Cloudinary API secret (Worker secret; never exposed to the browser)
+CLOUDINARY_API_SECRET="cloudinary_secret_replace_me"
+
+# Svix-signed Clerk webhook secret (whsec_... from the Clerk dashboard)
+CLERK_WEBHOOK_SECRET="whsec_replace_me"
+
+# DEV ONLY mock-auth bypass (accepts "mock:<clerkId>" tokens). Requires the
+# placeholder dev CLERK_SECRET_KEY above to be unchanged. NEVER set in production.
+# MOCK_CLERK_AUTH="1"

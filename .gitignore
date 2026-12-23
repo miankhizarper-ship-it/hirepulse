@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.wrangler/
+.vite/
+
+# Environment / secrets - NEVER commit real values
+.env
+.env.local
+.env.*.local
+# Per-environment web build configs (commit only the .example templates)
+.env.staging
+.env.production
+.dev.vars
+.dev.vars.local
+*.dev.vars
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
+
+# Local MongoDB data / logs / temp (Phase 7A-2 git hygiene)
+data/
+logs/
+tmp/
+*.tgz
+
+# Test artifacts and reports (never commit)
+coverage/
+test-results/
+playwright-report/
+blob-report/
+stats.html

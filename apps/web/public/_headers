@@ -1,0 +1,32 @@
+# Cloudflare Pages security headers (Phase 6A STEP 3).
+#
+# CSP shipped as Report-Only first: it cannot be fully validated without live
+# Clerk (real Frontend API origin) and live Cloudinary uploads in a real
+# browser console. See the Phase 7 enforcement checklist in the repo README.
+#
+# Clerk domains follow clerk.com/docs CSP guidance (checked 2026-12):
+#   script-src  = Frontend API origin + challenges.cloudflare.com + *.protect.clerk.com
+#   connect-src = Frontend API origin + *.protect.clerk.com:* (trailing :* REQUIRED - fraud hosts use non-443 ports)
+#   img-src     = https://img.clerk.com
+#   frame-src   = challenges.cloudflare.com + *.protect.clerk.com
+#   style-src   = 'unsafe-inline' (Clerk runtime CSS-in-JS)
+#   worker-src  = 'self' blob:
+#
+# PLACEHOLDER to fill per environment (marked, see README):
+#   https://api.YOUR-API-HOST.example  -> the deployed Worker API origin
+#   https://YOUR-FAPI.example          -> your Clerk Frontend API origin
+#                                       (dev: https://<instance>.clerk.accounts.dev, prod: your clerk.<domain>)
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+  Strict-Transport-Security: max-age=15552000; includeSubDomains
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=()
+
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://YOUR-FAPI.example https://*.clerk.accounts.dev https://challenges.cloudflare.com https://*.protect.clerk.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://img.clerk.com https://res.cloudinary.com; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://YOUR-FAPI.example https://*.clerk.accounts.dev https://*.protect.clerk.com:* https://challenges.cloudflare.com https://api.YOUR-API-HOST.example https://api.cloudinary.com https://res.cloudinary.com; frame-src https://challenges.cloudflare.com https://*.protect.clerk.com https://*.clerk.accounts.dev; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
+
+  # Enforcing CSP for Phase 7 (kept here as a commented reference):
+  # Content-Security-Policy: <same value as the Report-Only header above>

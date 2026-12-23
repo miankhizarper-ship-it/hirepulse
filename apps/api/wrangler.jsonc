@@ -1,0 +1,162 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // ---------------------------------------------------------------------------
+  // HirePulse API - Cloudflare Workers config (Phase 7A-1).
+  //
+  // The TOP-LEVEL config is the DEFAULT environment: local dev only
+  // (`wrangler dev`). It is never deployed - deployable environments live in
+  // the `env.staging` / `env.production` sections below and are deployed with
+  // `wrangler deploy --env <name>` (from apps/api).
+  //
+  // Per the Cloudflare docs (checked 2026-12):
+  //   - top-level `vars` are NOT inherited by env sections: every deployable
+  //     environment repeats ALL plain vars;
+  //   - most other keys (main, compatibility_*, observability) ARE inherited;
+  //   - secrets are environment-scoped: `wrangler secret put NAME --env <name>`.
+  //
+  // SECRETS NEVER LIVE IN THIS FILE. They are set per environment with
+  // `wrangler secret put` (run `npm run secrets:print` at the repo root for
+  // the exact commands): MONGODB_URI, CLERK_SECRET_KEY, CLERK_WEBHOOK_SECRET,
+  // CLOUDINARY_API_SECRET, optional SENTRY_DSN.
+  //
+  // PLACEHOLDER VALUES: every value marked YOUR-* / *.example is a
+  // placeholder that MUST be replaced with the real value before deploying.
+  // `npm run check:prod-safety -- --strict-env <name>` (run by the deploy
+  // wrappers) fails while placeholders remain.
+  // ---------------------------------------------------------------------------
+  "name": "hirepulse-api-dev",
+  "main": "src/index.ts",
+  // Keep current: dates >= 2026-08-04 enable nodejs_compat automatically,
+  // but we set the flag explicitly so the MongoDB driver's net/tls usage works.
+  "compatibility_date": "2026-12-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    // Local dev values. Secrets live in .dev.vars (never committed).
+    "WEB_ORIGIN": "http://localhost:5173",
+    "CLERK_AUTHORIZED_PARTIES": "http://localhost:5173,http://localhost:8787",
+    "CLOUDINARY_CLOUD_NAME": "dev-cloud",
+    "CLOUDINARY_API_KEY": "dev-key",
+    "CLOUDINARY_UPLOAD_PRESET": "hirepulse_signed",
+    "AUTO_APPROVE_VERIFIED": "true",
+    "USE_TRANSACTIONS": "false",
+    "MAX_FEATURED_JOBS": "12",
+    "MONGO_POOL_SIZE": "2"
+  },
+  // Cloudflare Workers Rate Limiting bindings (Phase 6A STEP 4). Docs
+  // (developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/,
+  // checked 2026-12): simple.period must be 10 or 60 seconds; counters are
+  // eventually consistent and local per datacenter; per-hour limits are
+  // approximated with per-minute equivalents (the DB rules remain the real
+  // safety net). namespace_ids are UNIQUE ACCOUNT-WIDE: dev 10xx, staging
+  // 20xx, production 30xx keep buckets isolated between environments.
+  "ratelimits": [
+    { "name": "RL_APPLY", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } },
+    { "name": "RL_UPLOADS_SIGN", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    { "name": "RL_JOB_CREATE", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_PUBLIC_LIST", "namespace_id": "1004", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_ADMIN_WRITES", "namespace_id": "1005", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_ADMIN_READS", "namespace_id": "1006", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_EMPLOYER_WRITES", "namespace_id": "1007", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_EMPLOYER_READS", "namespace_id": "1008", "simple": { "limit": 100, "period": 60 } },
+    { "name": "RL_COMPANY_WRITES", "namespace_id": "1009", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_ME_WRITES", "namespace_id": "1010", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_WEBHOOKS", "namespace_id": "1011", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_AUTH_FAILS", "namespace_id": "1012", "simple": { "limit": 20, "period": 10 } }
+  ],
+  "env": {
+    // -------------------------------------------------------------------------
+    // STAGING - `wrangler deploy --env staging` (or `npm run deploy:api:staging`)
+    // -------------------------------------------------------------------------
+    "staging": {
+      "name": "hirepulse-api-staging",
+      "observability": {
+        "enabled": true
+      },
+      "vars": {
+        // Replace with the real staging Pages origin (no trailing slash).
+        "WEB_ORIGIN": "https://hirepulse-staging.YOUR-PAGES-HOST.example",
+        // azp allowlist: staging web origin + staging worker origin.
+        "CLERK_AUTHORIZED_PARTIES": "https://hirepulse-staging.YOUR-PAGES-HOST.example,https://hirepulse-api-staging.YOUR-WORKERS-SUBDOMAIN.example",
+        // Explicit database name: keeps staging data separate even if a
+        // single Atlas cluster is shared with production (see docs/ENVIRONMENTS.md).
+        "MONGO_DB_NAME": "hirepulse_staging",
+        "CLOUDINARY_CLOUD_NAME": "YOUR-CLOUD-NAME",
+        "CLOUDINARY_API_KEY": "YOUR-CLOUDINARY-API-KEY",
+        // Signed upload preset; create one per Cloudinary account/environment.
+        "CLOUDINARY_UPLOAD_PRESET": "hirepulse_signed",
+        "AUTO_APPROVE_VERIFIED": "true",
+        // MongoDB transactions require a replica set (Atlas M0 is one) - keep "true".
+        "USE_TRANSACTIONS": "true",
+        "MAX_FEATURED_JOBS": "12",
+        // Per-request Mongo pool size (default 2, max 10; see src/env.ts).
+        "MONGO_POOL_SIZE": "2"
+      },
+      // Staging rate-limit namespaces: 20xx (unique vs dev 10xx / prod 30xx).
+      "ratelimits": [
+        { "name": "RL_APPLY", "namespace_id": "2001", "simple": { "limit": 3, "period": 60 } },
+        { "name": "RL_UPLOADS_SIGN", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_JOB_CREATE", "namespace_id": "2003", "simple": { "limit": 5, "period": 60 } },
+        { "name": "RL_PUBLIC_LIST", "namespace_id": "2004", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_ADMIN_WRITES", "namespace_id": "2005", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_ADMIN_READS", "namespace_id": "2006", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_EMPLOYER_WRITES", "namespace_id": "2007", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_EMPLOYER_READS", "namespace_id": "2008", "simple": { "limit": 100, "period": 60 } },
+        { "name": "RL_COMPANY_WRITES", "namespace_id": "2009", "simple": { "limit": 5, "period": 60 } },
+        { "name": "RL_ME_WRITES", "namespace_id": "2010", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_WEBHOOKS", "namespace_id": "2011", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_AUTH_FAILS", "namespace_id": "2012", "simple": { "limit": 20, "period": 10 } }
+      ]
+      // OPTIONAL custom domain (uncomment + edit after the zone is on this
+      // Cloudflare account; routes require the zone here, not a CNAME setup):
+      // "routes": [
+      //   { "pattern": "api-staging.YOUR-DOMAIN.example/*", "zone_name": "YOUR-DOMAIN.example" }
+      // ],
+    },
+    // -------------------------------------------------------------------------
+    // PRODUCTION - `wrangler deploy --env production` (deploy wrapper requires
+    // `-- --yes-production` and a clean git tree).
+    // -------------------------------------------------------------------------
+    "production": {
+      "name": "hirepulse-api-production",
+      "observability": {
+        "enabled": true
+      },
+      "vars": {
+        // Replace with the real production Pages origin (no trailing slash).
+        "WEB_ORIGIN": "https://hirepulse.YOUR-PAGES-HOST.example",
+        // azp allowlist: production web origin + production worker origin.
+        "CLERK_AUTHORIZED_PARTIES": "https://hirepulse.YOUR-PAGES-HOST.example,https://hirepulse-api-production.YOUR-WORKERS-SUBDOMAIN.example",
+        "MONGO_DB_NAME": "hirepulse",
+        "CLOUDINARY_CLOUD_NAME": "YOUR-CLOUD-NAME",
+        "CLOUDINARY_API_KEY": "YOUR-CLOUDINARY-API-KEY",
+        "CLOUDINARY_UPLOAD_PRESET": "hirepulse_signed",
+        "AUTO_APPROVE_VERIFIED": "true",
+        "USE_TRANSACTIONS": "true",
+        "MAX_FEATURED_JOBS": "12",
+        "MONGO_POOL_SIZE": "2"
+      },
+      // Production rate-limit namespaces: 30xx (unique vs dev 10xx / staging 20xx).
+      "ratelimits": [
+        { "name": "RL_APPLY", "namespace_id": "3001", "simple": { "limit": 3, "period": 60 } },
+        { "name": "RL_UPLOADS_SIGN", "namespace_id": "3002", "simple": { "limit": 10, "period": 60 } },
+        { "name": "RL_JOB_CREATE", "namespace_id": "3003", "simple": { "limit": 5, "period": 60 } },
+        { "name": "RL_PUBLIC_LIST", "namespace_id": "3004", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_ADMIN_WRITES", "namespace_id": "3005", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_ADMIN_READS", "namespace_id": "3006", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_EMPLOYER_WRITES", "namespace_id": "3007", "simple": { "limit": 60, "period": 60 } },
+        { "name": "RL_EMPLOYER_READS", "namespace_id": "3008", "simple": { "limit": 100, "period": 60 } },
+        { "name": "RL_COMPANY_WRITES", "namespace_id": "3009", "simple": { "limit": 5, "period": 60 } },
+        { "name": "RL_ME_WRITES", "namespace_id": "3010", "simple": { "limit": 20, "period": 60 } },
+        { "name": "RL_WEBHOOKS", "namespace_id": "3011", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_AUTH_FAILS", "namespace_id": "3012", "simple": { "limit": 20, "period": 10 } }
+      ]
+      // OPTIONAL custom domain (uncomment + edit; see staging note):
+      // "routes": [
+      //   { "pattern": "api.YOUR-DOMAIN.example/*", "zone_name": "YOUR-DOMAIN.example" }
+      // ],
+    }
+  }
+}
